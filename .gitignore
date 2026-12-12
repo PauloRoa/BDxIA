@@ -1,0 +1,20 @@
+cat > .gitignore << 'EOF'
+# .gitignore
+# Indica a git que archivos no versionar. Se crea antes que cualquier
+# otro archivo para que ninguna clave entre al historial.
+
+# Claves y configuracion local: solo se sube .env.example, sin valores reales
+.env
+
+# Entornos virtuales y cache de Python: se regeneran en cada equipo
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Configuracion del editor
+.vscode/
+
+# Indice vectorial generado: se reconstruye con el indexador
+vectorstore/
+EOF
