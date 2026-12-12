@@ -1,0 +1,7 @@
+# requirements-dev.txt
+# Librerias para desarrollo y pruebas. Incluye las de ejecucion y no
+# entra en la imagen de Docker.
+
+-r requirements.txt
+httpx2==2.13.0
+pytest==9.1.1

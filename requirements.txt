@@ -1,0 +1,7 @@
+# requirements.txt
+# Librerias que necesita el servicio para ejecutarse, con version fija.
+# Es lo unico que se instala dentro de la imagen de Docker.
+
+fastapi==0.143.0
+uvicorn==0.46.0
+pydantic==2.13.3
