@@ -1,7 +1,8 @@
 # logica.py
 # Orquesta una consulta de punta a punta: valida la descripcion, busca contexto en
 # el vector store, filtra inyecciones en los documentos, llama a la cadena, procesa
-# la respuesta y registra tiempos, tokens y costo. Tambien responde el estado del servicio.
+# la respuesta, valida el script SQL en PostgreSQL y registra tiempos, tokens y costo.
+# Tambien responde el estado del servicio.
 
 from functools import lru_cache
 
@@ -10,6 +11,7 @@ from src.esquemas import Borrador, Salud
 from src.llm import obtener_embeddings, obtener_modelo_chat
 from src.observabilidad import medir, registrar_consulta, registrar_evento
 from src.seguridad import IntentoDeInyeccion, filtrar_documentos, verificar_descripcion
+from src.validador_sql import validar_tablas
 
 
 # Se lanza cuando falla la llamada al modelo o a los embeddings (red, cuota, tiempo agotado)
@@ -70,6 +72,12 @@ def generar_borrador(descripcion: str) -> Borrador:
         raise
     if invalidas:
         registrar_evento("citas_invalidas", cantidad=invalidas)
+
+    # El script se genera con codigo propio (no con el modelo) y se prueba en PostgreSQL
+    with medir(tiempos, "validacion"):
+        script, validacion = validar_tablas(borrador.tablas)
+    borrador.script_sql = script
+    borrador.validacion = validacion
 
     # Algunos modelos no informan tokens: en ese caso se registran como cero
     uso = mensaje.usage_metadata or {}

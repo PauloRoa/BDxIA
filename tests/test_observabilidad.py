@@ -57,7 +57,7 @@ def test_consulta_registrada_con_todos_los_campos_de_r12(monkeypatch):
     (registro,) = leer("consultas.jsonl")
     assert set(registro) == {"fecha", "pregunta", "latencia_ms", "tokens_entrada", "tokens_salida", "costo_usd"}
     assert registro["pregunta"] == PREGUNTA
-    assert set(registro["latencia_ms"]) == {"busqueda", "modelo", "procesamiento"}
+    assert set(registro["latencia_ms"]) == {"busqueda", "modelo", "procesamiento", "validacion"}
     assert registro["tokens_entrada"] == 100
     assert registro["tokens_salida"] == 50
     assert registro["costo_usd"] == observabilidad.calcular_costo_tokens(100, 50)
