@@ -20,3 +20,5 @@ vectorstore/
 EOF
 # Carpeta temporal de una herramienta del editor, no es parte del proyecto
 .github/modernize/
+
+logs/eventos.jsonl
