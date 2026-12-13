@@ -28,7 +28,7 @@ CHUNK_OVERLAP = 75
 
 # Cantidad de chunks que se recuperan por consulta: mas no siempre es mejor,
 # porque los chunks poco relevantes diluyen la atencion del modelo
-K_POR_DEFECTO = 3
+K_POR_DEFECTO = 4
 
 PREGUNTA_DE_PRUEBA = "¿Para qué sirve una clave foránea?"
 
