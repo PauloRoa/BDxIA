@@ -2,6 +2,8 @@
 # Contratos de datos del servicio: lo que recibe la API, lo que devuelve y el
 # formato del JSON que se le pide al modelo. Se validan con Pydantic.
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -80,6 +82,19 @@ class SalidaModelo(BaseModel):
     fuentes: list[int] = Field(default_factory=list)
 
 
+# Resultado de ejecutar el script SQL en PostgreSQL (siempre con rollback)
+class Validacion(BaseModel):
+    estado: Literal["valida", "invalida", "no_ejecutada"] = Field(
+        default="no_ejecutada",
+        description="valida: PostgreSQL aceptó el script. invalida: lo rechazó o no se pudo generar. no_ejecutada: no se probó, por ejemplo si la base no responde.",
+        examples=["valida"],
+    )
+    detalle: str | None = Field(
+        default=None,
+        description="Motivo cuando el estado no es valida: el error de PostgreSQL o la razón por la que no se ejecutó.",
+    )
+
+
 # Salida de la API: el mismo diseno, con las fuentes ya como nombres de archivo
 class Borrador(BaseModel):
     tablas: list[Tabla] = Field(
@@ -89,6 +104,14 @@ class Borrador(BaseModel):
         default_factory=list,
         description="Documentos de buenas prácticas en que se apoya la propuesta.",
         examples=[["clave_primaria.md", "clave_foranea.md"]],
+    )
+    script_sql: str = Field(
+        default="",
+        description="Script SQL de PostgreSQL que crea las tablas propuestas. Vacío si no hay tablas o no se pudo generar.",
+    )
+    validacion: Validacion = Field(
+        default_factory=Validacion,
+        description="Resultado de probar el script en PostgreSQL.",
     )
 
 
