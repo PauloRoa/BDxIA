@@ -1,6 +1,7 @@
 # compose.yml
-# Levanta la API con el indice y los registros en volumenes. La llave llega desde
-# el archivo .env (que no se sube a git) y nunca se escribe aqui.
+# Levanta la API y la base PostgreSQL que valida los scripts. El indice y los
+# registros viven en volumenes. Las claves llegan desde el archivo .env (que no se
+# sube a git) y nunca se escriben aqui.
 
 name: bdxia
 
@@ -11,11 +12,34 @@ services:
     environment:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ENTORNO: ${ENTORNO:-desarrollo}
+      POSTGRES_HOST: db
+      POSTGRES_DB: validacion
+      POSTGRES_USER: bdxia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
     ports:
       - "8000:8000"
     volumes:
       - indice:/data/vectorstore
       - registros:/data/logs
+    # Sin depends_on: si la base falla, la API arranca igual y responde con la
+    # validacion como no_ejecutada
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: validacion
+      POSTGRES_USER: bdxia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    # La base solo valida y deshace todo: no hay datos que conservar, asi que vive
+    # en memoria y no deja volumenes. Tampoco publica puertos: solo la API la alcanza
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bdxia -d validacion"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
 
 volumes:
   indice:
