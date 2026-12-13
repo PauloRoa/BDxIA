@@ -1,34 +1,38 @@
 # Dockerfile
-# Receta de la imagen del servicio: Python con version fija, solo las
-# librerias de ejecucion y el codigo de api y src. No contiene claves.
+# Imagen de la API. Python slim, dependencias fijadas, usuario sin privilegios y
+# carpetas de datos (indice y registros) que se montan como volumenes. La llave
+# nunca entra a la imagen: llega por variable de entorno al ejecutar.
 
 FROM python:3.13-slim
 
-# Sin archivos de bytecode y con registros sin buffer, para ver los logs al instante
+# Sin archivos .pyc, salida sin buffer y sin telemetria de Chroma
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    ANONYMIZED_TELEMETRY=False \
+    VECTORSTORE_DIR=/data/vectorstore \
+    LOGS_DIR=/data/logs
 
 WORKDIR /app
 
-# Primero las dependencias: es lo que menos cambia, asi la capa de pip
-# se reutiliza al editar el codigo
+# Primero las dependencias, para aprovechar la cache de capas al cambiar el codigo
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY api/ api/
 COPY src/ src/
+COPY corpus/ corpus/
 
-# Usuario sin privilegios: si alguien vulnera el servicio no es administrador
-RUN useradd --create-home --uid 10001 app
+# Usuario sin privilegios. Las carpetas de datos se crean antes con su dueño, para
+# que los volumenes nuevos las hereden y la aplicacion pueda escribir en ellas
+RUN useradd --create-home --uid 10001 app \
+    && mkdir -p /data/vectorstore /data/logs \
+    && chown -R app:app /data
 USER app
 
-# Documenta el puerto, pero no lo publica; eso lo hace compose
 EXPOSE 8000
 
-# Comprueba con Python porque la imagen slim no trae curl
-HEALTHCHECK --interval=5s --timeout=3s --retries=3 \
-  CMD python -c "import urllib.request as u; \
-  u.urlopen('http://127.0.0.1:8000/salud')"
+# start-period da tiempo a la indexacion inicial antes de contar fallos
+HEALTHCHECK --interval=5s --timeout=3s --retries=3 --start-period=60s \
+  CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/salud')"
 
-# Escucha en 0.0.0.0 para ser alcanzable desde fuera del contenedor
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "src.arranque"]
