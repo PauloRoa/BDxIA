@@ -1,6 +1,6 @@
 # main.py
-# Capa HTTP del servicio: define la aplicacion FastAPI y sus rutas.
-# Cada endpoint solo delega en la logica, sin tomar decisiones de negocio.
+# Aplicacion FastAPI: expone /salud y POST /propuestas, y delega el trabajo en
+# src/logica.py. La documentacion interactiva queda en /docs.
 
 from fastapi import FastAPI
 
@@ -14,8 +14,6 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# Se instalan los manejadores justo despues de crear la aplicacion
-# para que todo error salga con el mismo formato JSON
 errores.registrar(app)
 
 
@@ -35,8 +33,7 @@ def salud():
     response_model=Borrador,
     summary="Generar la propuesta de diseño de una base de datos",
     tags=["propuestas"],
-    responses=errores.respuestas(405, 422, 500),
+    responses=errores.respuestas(400, 405, 422, 500, 502, 503),
 )
 def crear_propuesta(solicitud: SolicitudBorrador):
-    # La validacion de la entrada ya ocurrio en el modelo de la solicitud
     return logica.generar_borrador(solicitud.descripcion)

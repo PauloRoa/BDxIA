@@ -1,28 +1,85 @@
 # logica.py
-# Funcionalidad del servicio, sin nada de HTTP.
-# Por ahora la generacion del borrador esta simulada; se reemplaza por
-# la cadena real con recuperacion de contexto.
+# Orquesta una consulta de punta a punta: valida la descripcion, busca contexto en
+# el vector store, filtra inyecciones en los documentos, llama a la cadena, procesa
+# la respuesta y registra tiempos, tokens y costo. Tambien responde el estado del servicio.
 
-from src import config
-from src.esquemas import Borrador, Salud, Tabla
+from functools import lru_cache
 
-# Mientras sea True, el borrador es fijo y no usa la descripcion
-SIMULADA = True
+from src import cadena, config, rag_indexer
+from src.esquemas import Borrador, Salud
+from src.observabilidad import medir, registrar_consulta, registrar_evento
+from src.seguridad import IntentoDeInyeccion, filtrar_documentos, verificar_descripcion
+
+
+# Se lanza cuando falla la llamada al modelo o a los embeddings (red, cuota, tiempo agotado)
+class ModeloNoDisponible(Exception):
+    pass
+
+
+@lru_cache(maxsize=1)
+def _componentes():
+    # Se construyen una sola vez y se reutilizan; asi la API puede arrancar y
+    # responder /salud sin clave, y solo falla al consultar si la clave falta
+    vectorstore = rag_indexer.cargar_vectorstore(rag_indexer.construir_embeddings())
+    retriever = cadena.construir_retriever(vectorstore, rag_indexer.K_POR_DEFECTO)
+    return retriever, cadena.armar_cadena(cadena.construir_modelo())
 
 
 def generar_borrador(descripcion: str) -> Borrador:
-    # Devuelve un borrador fijo sin usar la descripcion del negocio.
-    # Se reemplaza por la cadena real al conectar la logica de generacion.
-    return Borrador(
-        tablas=[
-            Tabla(nombre="clientes"),
-            Tabla(nombre="productos"),
-            Tabla(nombre="pedidos"),
-        ]
+    tiempos = {}
+
+    # Capa 3 sobre la entrada del usuario: se rechaza antes de buscar o llamar al modelo
+    try:
+        verificar_descripcion(descripcion)
+    except IntentoDeInyeccion:
+        registrar_evento("inyeccion_bloqueada", origen="descripcion")
+        raise
+
+    retriever, cadena_rag = _componentes()
+
+    try:
+        with medir(tiempos, "busqueda"):
+            documentos = retriever.invoke(descripcion)
+    except Exception as error:
+        registrar_evento("busqueda_fallida", tipo=type(error).__name__)
+        raise ModeloNoDisponible from None
+
+    # Capa 3 sobre los documentos recuperados (inyeccion indirecta)
+    limpios, descartados = filtrar_documentos(documentos)
+    if descartados:
+        registrar_evento("documentos_descartados", cantidad=len(descartados))
+    if not limpios:
+        return Borrador(tablas=[])
+
+    contexto, citas = cadena.formatear_contexto(limpios)
+
+    try:
+        with medir(tiempos, "modelo"):
+            mensaje = cadena_rag.invoke({"descripcion": descripcion, "contexto": contexto})
+    except Exception as error:
+        registrar_evento("modelo_fallido", tipo=type(error).__name__)
+        raise ModeloNoDisponible from None
+
+    try:
+        with medir(tiempos, "procesamiento"):
+            borrador, invalidas = cadena.procesar_respuesta(mensaje.text, citas)
+    except cadena.RespuestaInvalida:
+        registrar_evento("respuesta_invalida")
+        raise
+    if invalidas:
+        registrar_evento("citas_invalidas", cantidad=invalidas)
+
+    # Algunos modelos no informan tokens: en ese caso se registran como cero
+    uso = mensaje.usage_metadata or {}
+    registrar_consulta(
+        descripcion,
+        tiempos,
+        uso.get("input_tokens", 0),
+        uso.get("output_tokens", 0),
     )
+    return borrador
 
 
 def consultar_salud() -> Salud:
-    # Informa si hay clave configurada, nunca la clave misma
     modelo = "configurado" if config.modelo_configurado() else "sin clave"
     return Salud(estado="ok", entorno=config.entorno(), modelo=modelo)

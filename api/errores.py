@@ -1,6 +1,7 @@
 # errores.py
-# Formato comun de error para toda la API: codigo, mensaje y, si aplica, campos.
-# Cubre entrada invalida (422), errores HTTP (404, 405) y fallas internas (500).
+# Manejadores de error de la API. Todos responden con el mismo formato JSON
+# (codigo, mensaje y, en validaciones, los campos con problema), con mensajes
+# pensados para quien usa el servicio.
 
 import logging
 
@@ -9,21 +10,27 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from src.cadena import RespuestaInvalida
+from src.config import ConfiguracionIncompleta
 from src.esquemas import CampoInvalido, ErrorRespuesta
+from src.logica import ModeloNoDisponible
+from src.seguridad import IntentoDeInyeccion
 
 registro = logging.getLogger("api.errores")
 
 CODIGOS = {404: "no_encontrado", 405: "metodo_no_permitido"}
 MENSAJES = {
+    400: "La descripción fue bloqueada por seguridad.",
     404: "Recurso no encontrado.",
     405: "Método no permitido para este recurso.",
     422: "La entrada no es válida.",
     500: "Error interno del servicio.",
+    502: "El modelo no respondió o su respuesta no fue válida.",
+    503: "El servicio no está configurado.",
 }
 
 
 def error(estado, codigo, mensaje, campos=None, headers=None):
-    # Se omiten los campos vacios para que la respuesta sea minima
     cuerpo = ErrorRespuesta(codigo=codigo, mensaje=mensaje, campos=campos)
     return JSONResponse(
         status_code=estado,
@@ -33,7 +40,6 @@ def error(estado, codigo, mensaje, campos=None, headers=None):
 
 
 def respuestas(*estados):
-    # Documenta en /docs solo los errores que cada endpoint puede devolver
     return {
         estado: {"model": ErrorRespuesta, "description": MENSAJES[estado]}
         for estado in estados
@@ -41,7 +47,6 @@ def respuestas(*estados):
 
 
 def entrada_invalida(request: Request, exc: RequestValidationError):
-    # No se repite el valor recibido: podria contener datos sensibles
     campos = [
         CampoInvalido(
             campo="cuerpo" if e["type"] == "json_invalid" else ".".join(str(p) for p in e["loc"][1:]),
@@ -52,6 +57,41 @@ def entrada_invalida(request: Request, exc: RequestValidationError):
     return error(422, "entrada_invalida", MENSAJES[422], campos)
 
 
+def entrada_bloqueada(request: Request, exc: IntentoDeInyeccion):
+    # No se dice que patron se detecto, para no darle pistas a quien ataca
+    return error(
+        400,
+        "entrada_bloqueada",
+        "No pudimos procesar su descripción porque contiene instrucciones que no están permitidas. "
+        "Descríbanos su negocio con sus propias palabras e inténtelo de nuevo.",
+    )
+
+
+def respuesta_invalida(request: Request, exc: RespuestaInvalida):
+    return error(
+        502,
+        "respuesta_invalida",
+        "No logramos armar la propuesta esta vez. Por favor, inténtelo nuevamente.",
+    )
+
+
+def modelo_no_disponible(request: Request, exc: ModeloNoDisponible):
+    return error(
+        502,
+        "modelo_no_disponible",
+        "El proveedor del modelo presenta problemas técnicos en este momento. "
+        "Por favor, inténtelo nuevamente en unos minutos.",
+    )
+
+
+def servicio_no_configurado(request: Request, exc: ConfiguracionIncompleta):
+    return error(
+        503,
+        "servicio_no_configurado",
+        "El servicio aún no está listo para generar propuestas. Por favor, contacte al administrador.",
+    )
+
+
 def error_http(request: Request, exc: StarletteHTTPException):
     codigo = CODIGOS.get(exc.status_code, "error_http")
     mensaje = MENSAJES.get(exc.status_code, str(exc.detail))
@@ -59,8 +99,6 @@ def error_http(request: Request, exc: StarletteHTTPException):
 
 
 def error_interno(request: Request, exc: Exception):
-    # El detalle queda solo en el registro del servidor y el cliente recibe
-    # un mensaje generico, para no exponer informacion interna
     registro.error(
         "Error no controlado en %s %s: %s",
         request.method,
@@ -72,5 +110,9 @@ def error_interno(request: Request, exc: Exception):
 
 def registrar(app: FastAPI):
     app.add_exception_handler(RequestValidationError, entrada_invalida)
+    app.add_exception_handler(IntentoDeInyeccion, entrada_bloqueada)
+    app.add_exception_handler(RespuestaInvalida, respuesta_invalida)
+    app.add_exception_handler(ModeloNoDisponible, modelo_no_disponible)
+    app.add_exception_handler(ConfiguracionIncompleta, servicio_no_configurado)
     app.add_exception_handler(StarletteHTTPException, error_http)
     app.add_exception_handler(Exception, error_interno)

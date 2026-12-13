@@ -1,9 +1,13 @@
+# esquemas.py
+# Contratos de datos del servicio: lo que recibe la API, lo que devuelve y el
+# formato del JSON que se le pide al modelo. Se validan con Pydantic.
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
+# Entrada de la API
 class SolicitudBorrador(BaseModel):
-    """Descripción de un negocio para el que se quiere un borrador de base de datos."""
-
+    # Una descripcion de solo espacios equivale a vacia y se rechaza
     model_config = ConfigDict(str_strip_whitespace=True)
 
     descripcion: str = Field(
@@ -13,18 +17,78 @@ class SolicitudBorrador(BaseModel):
     )
 
 
-class Tabla(BaseModel):
+# Piezas del diseño de la base de datos
+class Columna(BaseModel):
     nombre: str = Field(
-        description="Nombre de la tabla propuesta en el borrador.",
-        examples=["clientes"],
+        min_length=1,
+        description="Nombre de la columna.",
+        examples=["cliente_id"],
+    )
+    tipo: str = Field(
+        min_length=1,
+        description="Tipo de dato de PostgreSQL.",
+        examples=["INTEGER", "VARCHAR(120)"],
+    )
+    clave_primaria: bool = Field(
+        default=False,
+        description="Indica si la columna es la clave primaria de la tabla.",
+    )
+    obligatorio: bool = Field(
+        default=False,
+        description="Indica si la columna no admite valores nulos.",
     )
 
 
-class Borrador(BaseModel):
-    """Borrador de la base de datos propuesto para el negocio descrito."""
+class ClaveForanea(BaseModel):
+    columna: str = Field(
+        min_length=1,
+        description="Columna de esta tabla que referencia a otra.",
+        examples=["cliente_id"],
+    )
+    tabla_destino: str = Field(
+        min_length=1,
+        description="Tabla a la que apunta la clave foránea.",
+        examples=["clientes"],
+    )
+    columna_destino: str = Field(
+        min_length=1,
+        description="Columna de la tabla destino, normalmente su clave primaria.",
+        examples=["id"],
+    )
 
+
+class Tabla(BaseModel):
+    nombre: str = Field(
+        min_length=1,
+        description="Nombre de la tabla propuesta en el borrador.",
+        examples=["clientes"],
+    )
+    columnas: list[Columna] = Field(
+        description="Columnas de la tabla.",
+    )
+    claves_foraneas: list[ClaveForanea] = Field(
+        default_factory=list,
+        description="Claves foráneas de la tabla. Vacía si no referencia a otras.",
+    )
+
+
+# Formato del JSON que responde el modelo. Las fuentes llegan como los numeros
+# del contexto ([1], [2]); el codigo los traduce despues a nombres de archivo.
+# Los campos que sobren se ignoran, y los que falten o tengan otro tipo se rechazan.
+class SalidaModelo(BaseModel):
+    tablas: list[Tabla]
+    fuentes: list[int] = Field(default_factory=list)
+
+
+# Salida de la API: el mismo diseno, con las fuentes ya como nombres de archivo
+class Borrador(BaseModel):
     tablas: list[Tabla] = Field(
         description="Tablas propuestas para el negocio descrito.",
+    )
+    fuentes: list[str] = Field(
+        default_factory=list,
+        description="Documentos de buenas prácticas en que se apoya la propuesta.",
+        examples=[["clave_primaria.md", "clave_foranea.md"]],
     )
 
 
@@ -43,6 +107,7 @@ class Salud(BaseModel):
     )
 
 
+# Formato comun de error de toda la API
 class CampoInvalido(BaseModel):
     campo: str = Field(
         description="Nombre del campo con el problema.",
