@@ -1,0 +1,19 @@
+# compose.yml
+# Describe la solucion en un archivo y la levanta con un comando.
+# Por ahora solo la API; PostgreSQL, el volumen del indice y la interfaz
+# se agregan en pasos posteriores.
+
+name: bdxia
+
+services:
+  api:
+    build: .
+    # Version fija de la imagen, nunca latest, para que sea reproducible
+    image: bdxia/api:0.1
+    environment:
+      # La clave se lee del archivo .env y queda vacia si no existe,
+      # asi el servicio arranca igual y /salud informa sin clave
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ENTORNO: ${ENTORNO:-desarrollo}
+    ports:
+      - "8000:8000"
