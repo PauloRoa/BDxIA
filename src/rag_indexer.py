@@ -10,17 +10,15 @@ from pathlib import Path
 from dotenv import load_dotenv
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from src import config
+from src.llm import obtener_embeddings
 
 RAIZ = Path(__file__).resolve().parents[1]
 CARPETA_CORPUS = RAIZ / "corpus"
 # La carpeta del indice se puede cambiar por variable de entorno: en Docker vive
 # en un volumen, fuera de la imagen. No es un secreto, por eso se lee al importar.
 CARPETA_VECTORSTORE = Path(os.getenv("VECTORSTORE_DIR", RAIZ / "vectorstore"))
-MODELO_EMBEDDINGS = "models/gemini-embedding-001"
 
 # Los documentos tienen parrafos cortos: el splitter recursivo corta primero entre
 # parrafos y con 500 caracteres cada documento queda en pocos chunks. El traslape
@@ -55,13 +53,6 @@ def dividir_documentos(documentos, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OV
         chunk_size=chunk_size, chunk_overlap=chunk_overlap
     )
     return splitter.split_documents(documentos)
-
-
-def construir_embeddings():
-    # La clave se pide al usarla, no al importar, para que el servicio arranque sin ella
-    return GoogleGenerativeAIEmbeddings(
-        model=MODELO_EMBEDDINGS, google_api_key=config.clave_modelo()
-    )
 
 
 def generar_ids(chunks):
@@ -107,7 +98,7 @@ def main():
     load_dotenv()
     try:
         chunks = dividir_documentos(cargar_corpus())
-        embeddings = construir_embeddings()
+        embeddings = obtener_embeddings()
         vectorstore = indexar_corpus(chunks, embeddings)
     except Exception as error:
         # Sin traceback largo: se informa el tipo de falla y el detalle

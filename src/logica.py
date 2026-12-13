@@ -7,6 +7,7 @@ from functools import lru_cache
 
 from src import cadena, config, rag_indexer
 from src.esquemas import Borrador, Salud
+from src.llm import obtener_embeddings, obtener_modelo_chat
 from src.observabilidad import medir, registrar_consulta, registrar_evento
 from src.seguridad import IntentoDeInyeccion, filtrar_documentos, verificar_descripcion
 
@@ -16,13 +17,14 @@ class ModeloNoDisponible(Exception):
     pass
 
 
+# Patron Singleton: el buscador y la cadena se arman una sola vez y se reutilizan.
+# El modelo y los embeddings tambien son singletons (src/llm.py). Asi la API puede
+# arrancar y responder /salud sin clave, y solo falla al consultar si la clave falta
 @lru_cache(maxsize=1)
-def _componentes():
-    # Se construyen una sola vez y se reutilizan; asi la API puede arrancar y
-    # responder /salud sin clave, y solo falla al consultar si la clave falta
-    vectorstore = rag_indexer.cargar_vectorstore(rag_indexer.construir_embeddings())
+def obtener_componentes():
+    vectorstore = rag_indexer.cargar_vectorstore(obtener_embeddings())
     retriever = cadena.construir_retriever(vectorstore, rag_indexer.K_POR_DEFECTO)
-    return retriever, cadena.armar_cadena(cadena.construir_modelo())
+    return retriever, cadena.armar_cadena(obtener_modelo_chat())
 
 
 def generar_borrador(descripcion: str) -> Borrador:
@@ -35,7 +37,7 @@ def generar_borrador(descripcion: str) -> Borrador:
         registrar_evento("inyeccion_bloqueada", origen="descripcion")
         raise
 
-    retriever, cadena_rag = _componentes()
+    retriever, cadena_rag = obtener_componentes()
 
     try:
         with medir(tiempos, "busqueda"):

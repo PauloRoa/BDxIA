@@ -1,36 +1,20 @@
 # cadena.py
-# Piezas de la cadena RAG: el modelo de chat, el retriever sobre Chroma, el contexto
+# Piezas de la cadena RAG: el retriever sobre Chroma, el contexto
 # numerado para citar y el paso de la respuesta del modelo (texto) a un borrador
 # validado. La cadena de LangChain une el prompt con el modelo mediante |.
+# El modelo se obtiene de src/llm.py (singleton).
 
-import json
 import re
 
-from langchain_core.documents import Document
-from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import ValidationError
 
-from src import config
 from src.esquemas import Borrador, SalidaModelo
 from src.prompts import PROMPT
-
-MODELO = "gemini-3.1-flash-lite"
 
 
 # Se lanza cuando el texto del modelo no es un JSON valido segun el contrato
 class RespuestaInvalida(Exception):
     pass
-
-
-def construir_modelo():
-    # Temperatura 0 para que la misma descripcion dé resultados lo mas parecidos
-    # posible, y un tiempo maximo para no dejar la API esperando indefinidamente
-    return ChatGoogleGenerativeAI(
-        model=MODELO,
-        google_api_key=config.clave_modelo(),
-        temperature=0,
-        timeout=60,
-    )
 
 
 def construir_retriever(vectorstore, k):

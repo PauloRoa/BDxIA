@@ -8,6 +8,7 @@ import os
 import uvicorn
 
 from src import rag_indexer
+from src.llm import obtener_embeddings
 
 
 def indexar_si_hay_clave():
@@ -16,7 +17,7 @@ def indexar_si_hay_clave():
         return
     try:
         chunks = rag_indexer.dividir_documentos(rag_indexer.cargar_corpus())
-        vectorstore = rag_indexer.indexar_corpus(chunks, rag_indexer.construir_embeddings())
+        vectorstore = rag_indexer.indexar_corpus(chunks, obtener_embeddings())
         print(f"Indice listo: {vectorstore._collection.count()} chunks.")
     except Exception as error:
         # Solo el tipo de falla: el detalle podria incluir datos de la configuracion
