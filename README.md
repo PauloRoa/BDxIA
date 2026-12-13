@@ -16,7 +16,7 @@ Proyecto del Gate 3 de la especialización en Desarrollo con IA Generativa (Skil
 - **Gemini:** genera la propuesta como JSON, que se valida con Pydantic.
 - **PostgreSQL:** ejecuta el script SQL generado y lo deshace siempre; solo sirve para validar.
 
-El flujo paso a paso de una consulta está en [`docs/flujo_consulta.md`](docs/flujo_consulta.md) y la justificación de las decisiones técnicas en [`docs/decisiones.md`](docs/decisiones.md).
+El flujo paso a paso de una consulta está en [`docs/flujo_consulta.png`](docs/flujo_consulta.png) y la justificación de las decisiones técnicas en [`docs/decisiones.md`](docs/decisiones.md).
 
 ## Requisitos
 
