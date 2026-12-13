@@ -1,0 +1,14 @@
+# .dockerignore
+# Lo que no debe copiarse a la imagen: historial, entornos, cache,
+# claves y carpetas que no se usan al ejecutar el servicio.
+
+.git
+.venv
+__pycache__
+**/__pycache__
+*.pyc
+.env
+tests
+docs
+logs
+vectorstore

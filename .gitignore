@@ -18,3 +18,5 @@ __pycache__/
 # Indice vectorial generado: se reconstruye con el indexador
 vectorstore/
 EOF
+# Carpeta temporal de una herramienta del editor, no es parte del proyecto
+.github/modernize/
