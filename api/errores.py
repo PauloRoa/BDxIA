@@ -1,7 +1,8 @@
 # errores.py
 # Manejadores de error de la API. Todos responden con el mismo formato JSON
 # (codigo, mensaje y, en validaciones, los campos con problema), con mensajes
-# pensados para quien usa el servicio.
+# pensados para quien usa el servicio. Tambien arma los ejemplos de error que
+# muestra /docs, a partir de los mismos mensajes que devuelven los manejadores.
 
 import logging
 
@@ -29,6 +30,76 @@ MENSAJES = {
     503: "El servicio no está configurado.",
 }
 
+# Mensajes que ve quien usa el servicio. Se definen una sola vez para que el
+# manejador y el ejemplo de /docs digan siempre lo mismo
+MENSAJE_BLOQUEADA = (
+    "No pudimos procesar su descripción porque contiene instrucciones que no están permitidas. "
+    "Descríbanos su negocio con sus propias palabras e inténtelo de nuevo."
+)
+MENSAJE_RESPUESTA_INVALIDA = (
+    "No logramos armar la propuesta esta vez. Por favor, inténtelo nuevamente."
+)
+MENSAJE_MODELO_NO_DISPONIBLE = (
+    "El proveedor del modelo presenta problemas técnicos en este momento. "
+    "Por favor, inténtelo nuevamente en unos minutos."
+)
+MENSAJE_SERVICIO_NO_CONFIGURADO = (
+    "El servicio aún no está listo para generar propuestas. Por favor, contacte al administrador."
+)
+
+
+def ejemplo(resumen, codigo, mensaje, campos=None):
+    valor = {"codigo": codigo, "mensaje": mensaje}
+    if campos:
+        valor["campos"] = campos
+    return {"summary": resumen, "value": valor}
+
+
+# Un ejemplo propio por cada codigo de error: asi /docs no repite el mismo
+# ejemplo en todos los estados
+EJEMPLOS = {
+    400: {
+        "entrada_bloqueada": ejemplo(
+            "Entrada bloqueada", "entrada_bloqueada", MENSAJE_BLOQUEADA
+        ),
+    },
+    405: {
+        "metodo_no_permitido": ejemplo(
+            "Método no permitido", CODIGOS[405], MENSAJES[405]
+        ),
+    },
+    422: {
+        "entrada_invalida": ejemplo(
+            "Entrada inválida",
+            "entrada_invalida",
+            MENSAJES[422],
+            [{"campo": "descripcion", "problema": "Field required"}],
+        ),
+    },
+    500: {
+        "error_interno": ejemplo("Error interno", "error_interno", MENSAJES[500]),
+    },
+    502: {
+        "respuesta_invalida": ejemplo(
+            "Respuesta del modelo inválida",
+            "respuesta_invalida",
+            MENSAJE_RESPUESTA_INVALIDA,
+        ),
+        "modelo_no_disponible": ejemplo(
+            "Modelo no disponible",
+            "modelo_no_disponible",
+            MENSAJE_MODELO_NO_DISPONIBLE,
+        ),
+    },
+    503: {
+        "servicio_no_configurado": ejemplo(
+            "Servicio no configurado",
+            "servicio_no_configurado",
+            MENSAJE_SERVICIO_NO_CONFIGURADO,
+        ),
+    },
+}
+
 
 def error(estado, codigo, mensaje, campos=None, headers=None):
     cuerpo = ErrorRespuesta(codigo=codigo, mensaje=mensaje, campos=campos)
@@ -41,7 +112,11 @@ def error(estado, codigo, mensaje, campos=None, headers=None):
 
 def respuestas(*estados):
     return {
-        estado: {"model": ErrorRespuesta, "description": MENSAJES[estado]}
+        estado: {
+            "model": ErrorRespuesta,
+            "description": MENSAJES[estado],
+            "content": {"application/json": {"examples": EJEMPLOS[estado]}},
+        }
         for estado in estados
     }
 
@@ -59,37 +134,19 @@ def entrada_invalida(request: Request, exc: RequestValidationError):
 
 def entrada_bloqueada(request: Request, exc: IntentoDeInyeccion):
     # No se dice que patron se detecto, para no darle pistas a quien ataca
-    return error(
-        400,
-        "entrada_bloqueada",
-        "No pudimos procesar su descripción porque contiene instrucciones que no están permitidas. "
-        "Descríbanos su negocio con sus propias palabras e inténtelo de nuevo.",
-    )
+    return error(400, "entrada_bloqueada", MENSAJE_BLOQUEADA)
 
 
 def respuesta_invalida(request: Request, exc: RespuestaInvalida):
-    return error(
-        502,
-        "respuesta_invalida",
-        "No logramos armar la propuesta esta vez. Por favor, inténtelo nuevamente.",
-    )
+    return error(502, "respuesta_invalida", MENSAJE_RESPUESTA_INVALIDA)
 
 
 def modelo_no_disponible(request: Request, exc: ModeloNoDisponible):
-    return error(
-        502,
-        "modelo_no_disponible",
-        "El proveedor del modelo presenta problemas técnicos en este momento. "
-        "Por favor, inténtelo nuevamente en unos minutos.",
-    )
+    return error(502, "modelo_no_disponible", MENSAJE_MODELO_NO_DISPONIBLE)
 
 
 def servicio_no_configurado(request: Request, exc: ConfiguracionIncompleta):
-    return error(
-        503,
-        "servicio_no_configurado",
-        "El servicio aún no está listo para generar propuestas. Por favor, contacte al administrador.",
-    )
+    return error(503, "servicio_no_configurado", MENSAJE_SERVICIO_NO_CONFIGURADO)
 
 
 def error_http(request: Request, exc: StarletteHTTPException):
