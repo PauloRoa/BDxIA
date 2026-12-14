@@ -16,13 +16,25 @@ Proyecto del Gate 3 de la especialización en Desarrollo con IA Generativa (Skil
 - **Gemini:** genera la propuesta como JSON, que se valida con Pydantic.
 - **PostgreSQL:** ejecuta el script SQL generado y lo deshace siempre; solo sirve para validar.
 
-El flujo paso a paso de una consulta está en [`docs/flujo_consulta.png`](docs/flujo_consulta.png) y la justificación de las decisiones técnicas en [`docs/decisiones.md`](docs/decisiones.md).
+El flujo paso a paso de una consulta está en [`docs/flujo_consulta.png`](docs/flujo_consulta.png).
+
+## Decisiones principales
+
+- **Técnicas de LangChain:** cadena (LCEL) y RAG. Se descartaron los agentes: el flujo es fijo y no hay una decisión que delegar.
+- **Modelo:** `gemini-3.1-flash-lite` para generar y `models/gemini-embedding-001` para los embeddings. En la comparación del Gate 1, el costo promedio por petición fue de US$ 0,000124, frente a US$ 0,000278 de `gemini-3.5-flash-lite`, con la misma calidad (4,5 de 5).
+- **Chunking:** `chunk_size` de 500 caracteres y `chunk_overlap` de 75 (14 chunks en total).
+- **Recuperación:** `k` = 4. En la evaluación con `k` de 1 a 5, es el menor valor con recall perfecto (1,0, frente a 0,95 con `k` = 3), a cambio de menor precisión (0,273).
+- **Herramientas:** FastAPI y Pydantic (API y validación), LangChain, Chroma (vectores), PostgreSQL con `psycopg` (validación del SQL), Docker Compose y pytest.
+
+El detalle, las alternativas descartadas y las limitaciones de cada decisión están en [`docs/decisiones.md`](docs/decisiones.md).
 
 ## Requisitos
 
+- Git.
 - Docker y Docker Compose (para la ejecución recomendada).
 - Python 3.13 (solo para ejecutar sin Docker o correr las pruebas).
-- Una clave de la API de Gemini.
+- Una clave de la API de Gemini, que se crea en [Google AI Studio](https://aistudio.google.com/apikey).
+- Una terminal tipo bash: los comandos de este documento están escritos para Git Bash en Windows, o para la terminal de macOS o Linux.
 
 ## Instalación y ejecución con Docker (recomendada)
 
@@ -33,10 +45,10 @@ git clone https://github.com/PauloRoa/BDxIA.git
 cd BDxIA
 ```
 
-2. Cree su archivo de configuración a partir de la plantilla:
+2. Cree su archivo de configuración a partir de la plantilla (`-n` evita sobrescribir un `.env` que ya exista):
 
 ```bash
-cp .env.example .env
+cp -n .env.example .env
 ```
 
 3. Edite `.env` y complete `GEMINI_API_KEY` y `POSTGRES_PASSWORD`. La contraseña de PostgreSQL puede inventarla: solo se usa dentro de Docker. Use solo letras y números (un `$` lo interpreta Docker Compose como una variable).
@@ -105,29 +117,33 @@ python -m venv .venv
 source .venv/Scripts/activate
 ```
 
-En macOS o Linux, el segundo comando es `source .venv/bin/activate`. Luego:
+En macOS o Linux, el segundo comando es `source .venv/bin/activate`. Luego instale las dependencias y cree el archivo de configuración (si ya lo creó antes, `-n` conserva el que tiene):
 
 ```bash
 pip install -r requirements-dev.txt
-cp .env.example .env
+cp -n .env.example .env
 ```
 
-Complete `GEMINI_API_KEY` en `.env`, indexe el corpus y levante la API:
+Complete `GEMINI_API_KEY` en `.env`. La API lee ese archivo de la raíz del repositorio de forma automática. Indexe el corpus y levante la API:
 
 ```bash
 python -m src.rag_indexer
 uvicorn api.main:app --reload
 ```
 
-`python -m src.rag_indexer` indexa el corpus sin duplicar (se puede repetir) y muestra una búsqueda de prueba con los fragmentos recuperados y su fuente. Sin Docker no hay PostgreSQL, por lo que la validación queda como `no_ejecutada`.
+`python -m src.rag_indexer` indexa el corpus sin duplicar (se puede repetir) y muestra una búsqueda de prueba con los fragmentos recuperados y su fuente.
+
+La API queda corriendo en esa terminal. Para consultarla (`/salud`, `/propuestas`), abra una segunda terminal; para detenerla, use `Ctrl+C`. Sin Docker no hay PostgreSQL, por lo que la validación queda como `no_ejecutada`.
 
 ## Pruebas
+
+Requieren el entorno de la sección anterior: el entorno virtual activo y las dependencias instaladas con `pip install -r requirements-dev.txt`. Desde la raíz del repositorio:
 
 ```bash
 pytest -v
 ```
 
-Las pruebas no llaman al modelo ni a una base real: usan un modelo simulado, embeddings falsos y una conexión simulada. Cubren la plantilla de prompts, la prevención de prompt injection, el indexador, la API y sus errores, el generador y el validador de SQL, el singleton de los modelos y el registro de consultas.
+Las pruebas no llaman al modelo ni a una base real: usan un modelo simulado, embeddings falsos y una conexión simulada. Cubren la plantilla de prompts, la prevención de prompt injection, el indexador, la API y sus errores, los ejemplos de `/docs`, el generador y el validador de SQL, la carga de la configuración, el singleton de los modelos y el registro de consultas.
 
 ## Seguridad
 
@@ -138,7 +154,9 @@ Las pruebas no llaman al modelo ni a una base real: usan un modelo simulado, emb
 
 ## Registro de consultas
 
-Cada consulta exitosa agrega una línea a `logs/consultas.jsonl` con la fecha, la pregunta, la latencia por etapa (búsqueda, modelo, procesamiento y validación), los tokens de entrada y salida y el costo estimado en dólares (con las tarifas de entrada y salida del modelo, por lo que es una estimación). Los eventos operativos (bloqueos, citas inválidas, fallas) van aparte, en `logs/eventos.jsonl`, sin la pregunta.
+Cada consulta exitosa agrega una línea a `logs/consultas.jsonl` con la fecha (en UTC), la pregunta, la latencia por etapa (búsqueda, modelo, procesamiento y validación), los tokens de entrada y salida y el costo estimado en dólares (con las tarifas de entrada y salida del modelo, por lo que es una estimación). Los eventos operativos (bloqueos, citas inválidas, fallas) van aparte, en `logs/eventos.jsonl`, sin la pregunta; ese archivo no se versiona.
+
+El repositorio incluye 3 consultas de demostración en `logs/consultas.jsonl`. Sin Docker, las consultas nuevas se agregan a ese mismo archivo.
 
 **Advertencia:** la pregunta se guarda en texto. No ingrese datos personales en las descripciones.
 
@@ -146,6 +164,10 @@ Con Docker, los registros viven en un volumen. Para verlos:
 
 ```bash
 docker compose exec api cat /data/logs/consultas.jsonl
+```
+
+```bash
+docker compose exec api cat /data/logs/eventos.jsonl
 ```
 
 En Git Bash sobre Windows, anteponga `MSYS2_ARG_CONV_EXCL="*"` al comando para que la ruta no se convierta.
@@ -163,7 +185,7 @@ En Git Bash sobre Windows, anteponga `MSYS2_ARG_CONV_EXCL="*"` al comando para q
 ## Estructura del repositorio
 
 ```
-api/        FastAPI: rutas (main.py) y manejo de errores (errores.py)
+api/        FastAPI: rutas (main.py), errores (errores.py) y ejemplos de /docs (ejemplos.py)
 src/        Lógica: cadena RAG, prompts, seguridad, indexador, SQL, registro
 corpus/     Documentos de buenas prácticas de diseño de bases de datos
 tests/      Pruebas con pytest
