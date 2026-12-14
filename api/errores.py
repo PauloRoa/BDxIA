@@ -21,7 +21,7 @@ registro = logging.getLogger("api.errores")
 
 CODIGOS = {404: "no_encontrado", 405: "metodo_no_permitido"}
 MENSAJES = {
-    400: "La descripción fue bloqueada por seguridad.",
+    400: "La descripción fue bloqueada por seguridad, o la solicitud no se pudo leer.",
     404: "Recurso no encontrado.",
     405: "Método no permitido para este recurso.",
     422: "La entrada no es válida.",
@@ -35,6 +35,10 @@ MENSAJES = {
 MENSAJE_BLOQUEADA = (
     "No pudimos procesar su descripción porque contiene instrucciones que no están permitidas. "
     "Descríbanos su negocio con sus propias palabras e inténtelo de nuevo."
+)
+MENSAJE_SOLICITUD_INVALIDA = (
+    "No pudimos leer su solicitud. "
+    "Verifique que el cuerpo sea un JSON válido codificado en UTF-8."
 )
 MENSAJE_RESPUESTA_INVALIDA = (
     "No logramos armar la propuesta esta vez. Por favor, inténtelo nuevamente."
@@ -61,6 +65,9 @@ EJEMPLOS = {
     400: {
         "entrada_bloqueada": ejemplo(
             "Entrada bloqueada", "entrada_bloqueada", MENSAJE_BLOQUEADA
+        ),
+        "solicitud_invalida": ejemplo(
+            "Solicitud ilegible", "solicitud_invalida", MENSAJE_SOLICITUD_INVALIDA
         ),
     },
     405: {
@@ -150,6 +157,10 @@ def servicio_no_configurado(request: Request, exc: ConfiguracionIncompleta):
 
 
 def error_http(request: Request, exc: StarletteHTTPException):
+    # Un 400 del framework significa que el cuerpo no se pudo leer (por ejemplo,
+    # texto que no esta en UTF-8). No es una inyeccion: esa tiene su propio manejador
+    if exc.status_code == 400:
+        return error(400, "solicitud_invalida", MENSAJE_SOLICITUD_INVALIDA, headers=exc.headers)
     codigo = CODIGOS.get(exc.status_code, "error_http")
     mensaje = MENSAJES.get(exc.status_code, str(exc.detail))
     return error(exc.status_code, codigo, mensaje, headers=exc.headers)
