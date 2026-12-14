@@ -5,13 +5,15 @@
 import psycopg
 import pytest
 
-from src import observabilidad, validador_sql
+from src import config, observabilidad, validador_sql
 
 
 @pytest.fixture(autouse=True)
 def entorno_de_prueba(monkeypatch, tmp_path):
     # Clave falsa: las pruebas nunca llaman al modelo, solo necesitan que exista
     monkeypatch.setenv("GEMINI_API_KEY", "clave-falsa-123")
+    # Un .env real del equipo no debe influir en las pruebas: se anula su lectura
+    monkeypatch.setattr(config, "cargar_entorno", lambda: None)
     # Los registros se escriben en una carpeta temporal y no en logs/
     monkeypatch.setattr(observabilidad, "CARPETA_LOGS", tmp_path / "logs")
 
