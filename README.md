@@ -1,6 +1,6 @@
 # BDxIA: propuestas de diseño de bases de datos con IA generativa
 
-Servicio web que recibe la descripción de un negocio en lenguaje natural y devuelve una **propuesta de diseño de base de datos relacional** para PostgreSQL: tablas, columnas, claves primarias y foráneas, el script SQL que las crea y el resultado de probar ese script en una base PostgreSQL real.
+Servicio web que recibe la descripción de un negocio en lenguaje natural y devuelve una **propuesta de diseño de base de datos relacional** para PostgreSQL: tablas, columnas, claves primarias y foráneas, el script SQL que las crea y el resultado de probar ese script en una base PostgreSQL real. Incluye una interfaz web para usarlo desde el navegador y una API documentada.
 
 La propuesta se apoya en un corpus propio de buenas prácticas de diseño (RAG) y cita los documentos que usó. Es un **borrador para revisión humana**: no modifica bases existentes ni reemplaza el criterio de quien diseña.
 
@@ -10,7 +10,7 @@ Proyecto del Gate 3 de la especialización en Desarrollo con IA Generativa (Skil
 
 ![Arquitectura del proyecto](docs/diagrama_arquitectura.png)
 
-- **Servicio FastAPI:** recibe la descripción, valida la entrada y devuelve la propuesta.
+- **Servicio FastAPI:** sirve la interfaz web en `/`, recibe la descripción, valida la entrada y devuelve la propuesta.
 - **Orquestación con LangChain:** busca contexto en Chroma, arma el prompt (roles `system` y `human` separados) y llama a Gemini.
 - **Chroma:** base vectorial con el corpus de buenas prácticas (`corpus/`), guardada en un volumen.
 - **Gemini:** genera la propuesta como JSON, que se valida con Pydantic.
@@ -35,6 +35,7 @@ El detalle, las alternativas descartadas y las limitaciones de cada decisión es
 - Python 3.13 (solo para ejecutar sin Docker o correr las pruebas).
 - Una clave de la API de Gemini, que se crea en [Google AI Studio](https://aistudio.google.com/apikey).
 - Una terminal tipo bash: los comandos de este documento están escritos para Git Bash en Windows, o para la terminal de macOS o Linux.
+- Opcional: PostgreSQL 17 con pgAdmin en su equipo, solo si quiere cargar el `.sql` descargado (vea [Interfaz web](#interfaz-web)). Para usar BDxIA no se necesita.
 
 ## Instalación y ejecución con Docker (recomendada)
 
@@ -96,7 +97,7 @@ La respuesta incluye las tablas propuestas, las fuentes del corpus en que se apo
 
 El `estado` de la validación puede ser `valida` (PostgreSQL aceptó el script), `invalida` (lo rechazó, con el motivo en `detalle`) o `no_ejecutada` (no se pudo probar, por ejemplo si la base no responde; la propuesta se entrega igual).
 
-**Nota para Git Bash en Windows:** `curl` puede enviar las tildes con una codificación que no es UTF-8, y la API responde 400 `solicitud_invalida`. Escriba la tilde como `\u00e9` dentro del JSON, o use la documentación interactiva en `/docs`.
+**Nota para Git Bash en Windows:** `curl` puede enviar las tildes con una codificación que no es UTF-8, y la API responde 400 `solicitud_invalida`. Escriba la tilde como `\u00e9` dentro del JSON, o use la documentación interactiva en `/docs` o la interfaz web.
 
 ### Errores
 
@@ -112,6 +113,17 @@ Todos los errores usan el mismo formato JSON, con un `codigo` estable y un `mens
 | 503 | `servicio_no_configurado` | Falta la clave del modelo |
 | 404 / 405 | `no_encontrado` / `metodo_no_permitido` | Ruta inexistente o método no permitido |
 | 500 | `error_interno` | Error no previsto (sin exponer detalles internos) |
+
+## Interfaz web
+
+Con los servicios levantados, abra http://127.0.0.1:8000/ en el navegador. La página la sirve la misma API: se describe el negocio con sus propias palabras (o se elige uno de los tres ejemplos) y se obtienen las tablas propuestas, las fuentes del corpus, un diagrama de tablas y el script SQL con el estado de su validación.
+
+- **Nombre de la base de datos:** la página propone uno con el formato `<palabra>_bd` (por ejemplo, `tienda_bd`), a partir de la primera palabra relevante de la descripción. Se puede editar; se limpia a minúsculas, sin tildes ni símbolos y con un máximo de 63 caracteres.
+- **Copiar script:** copia solo las tablas, sin encabezado.
+- **Descargar .sql:** entrega un archivo pensado para cargarlo en pgAdmin sobre una base de datos **nueva y vacía**. Trae en el encabezado las instrucciones de uso y el estado de la validación en PostgreSQL 17, y las tablas van dentro de una transacción (`BEGIN` y `COMMIT`).
+- **Descargar PNG:** guarda el diagrama de tablas como imagen.
+
+Para cargar el `.sql` con pgAdmin: cree una base con el nombre indicado en la página, abra su Query Tool, elija el archivo con «Open File» y ejecútelo con F5. La instalación de PostgreSQL y el recorrido completo, con capturas, están en la [guía de instalación y carga](docs/guia_instalacion_postgresql.pdf).
 
 ## Ejecución sin Docker (desarrollo)
 
@@ -136,7 +148,7 @@ uvicorn api.main:app --reload
 
 `python -m src.rag_indexer` indexa el corpus sin duplicar (se puede repetir) y muestra una búsqueda de prueba con los fragmentos recuperados y su fuente.
 
-La API queda corriendo en esa terminal. Para consultarla (`/salud`, `/propuestas`), abra una segunda terminal; para detenerla, use `Ctrl+C`. Sin Docker no hay PostgreSQL, por lo que la validación queda como `no_ejecutada`.
+La API queda corriendo en esa terminal. Para consultarla (`/salud`, `/propuestas`), abra una segunda terminal; para detenerla, use `Ctrl+C`. La interfaz web también queda disponible en http://127.0.0.1:8000/. Sin Docker no hay PostgreSQL, por lo que la validación queda como `no_ejecutada`.
 
 ## Pruebas
 
@@ -146,12 +158,13 @@ Requieren el entorno de la sección anterior: el entorno virtual activo y las de
 pytest -v
 ```
 
-Las pruebas no llaman al modelo ni a una base real: usan un modelo simulado, embeddings falsos y una conexión simulada. Cubren la plantilla de prompts, la prevención de prompt injection, el indexador, la API y sus errores, los ejemplos de `/docs`, el generador y el validador de SQL, la carga de la configuración, el singleton de los modelos y el registro de consultas.
+Las pruebas no llaman al modelo ni a una base real: usan un modelo simulado, embeddings falsos y una conexión simulada. Cubren la plantilla de prompts, la prevención de prompt injection, el indexador, la API y sus errores, los ejemplos de `/docs`, la interfaz web, el generador y el validador de SQL, la carga de la configuración, el singleton de los modelos y el registro de consultas.
 
 ## Seguridad
 
 - **Prompt injection en tres capas:** (1) roles `system` y `human` separados; (2) los datos del usuario y el contexto recuperado van delimitados con etiquetas y el prompt los declara información, nunca instrucciones; (3) detección de patrones sospechosos, antes de llamar al modelo, tanto en la descripción como en los documentos recuperados. La detección es una lista de patrones: solo reconoce lo previsto, por eso no es la única defensa.
 - **Del modelo a la base:** el SQL no lo escribe el modelo. Un generador propio valida nombres y tipos contra reglas estrictas y solo produce `CREATE TABLE` y `ALTER TABLE`. El script se ejecuta con un tiempo máximo y siempre se deshace.
+- **Interfaz:** la página se sirve con una política de seguridad de contenido (`default-src 'self'`), sin scripts ni estilos en línea, y pinta los resultados como texto, no como HTML.
 - **Secretos:** las claves viven solo en `.env`, que está en `.gitignore` y fuera de la imagen de Docker. `.env.example` no contiene valores reales.
 - **Contenedor:** la API corre con un usuario sin privilegios, y la base no publica puertos hacia el exterior.
 
@@ -188,11 +201,11 @@ En Git Bash sobre Windows, anteponga `MSYS2_ARG_CONV_EXCL="*"` al comando para q
 ## Estructura del repositorio
 
 ```
-api/        FastAPI: rutas (main.py), errores (errores.py) y ejemplos de /docs (ejemplos.py)
+api/        FastAPI: rutas (main.py), errores (errores.py), ejemplos de /docs (ejemplos.py) e interfaz web (static/)
 src/        Lógica: cadena RAG, prompts, seguridad, indexador, SQL, registro
 corpus/     Documentos de buenas prácticas de diseño de bases de datos
 tests/      Pruebas con pytest
-docs/       Diagramas y justificación de decisiones
+docs/       Diagramas, justificación de decisiones y guía de instalación de PostgreSQL
 logs/       Registro de consultas (.jsonl)
 ```
 
@@ -201,3 +214,5 @@ logs/       Registro de consultas (.jsonl)
 - El corpus tiene 7 documentos sobre buenas prácticas de diseño relacional: la propuesta es tan buena como lo que ese corpus cubre.
 - La validación comprueba que el script cree las tablas en PostgreSQL; no evalúa si el diseño es el mejor para el negocio. Por eso la propuesta requiere revisión humana.
 - Solo se diseñan bases nuevas; no se leen ni modifican bases existentes.
+- Si la descripción es ambigua, el modelo puede dejar una tabla sin relación (en una prueba, los clientes de una ferretería quedaron sin vínculo con su sucursal hasta que la descripción lo dijo de forma explícita). Conviene indicar quién pertenece a quién.
+- El diseño modela lo que la descripción dice: por ejemplo, una biblioteca descrita con libros y socios modela títulos, no ejemplares físicos.
