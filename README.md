@@ -96,6 +96,8 @@ La respuesta incluye las tablas propuestas, las fuentes del corpus en que se apo
 
 El `estado` de la validación puede ser `valida` (PostgreSQL aceptó el script), `invalida` (lo rechazó, con el motivo en `detalle`) o `no_ejecutada` (no se pudo probar, por ejemplo si la base no responde; la propuesta se entrega igual).
 
+**Nota para Git Bash en Windows:** `curl` puede enviar las tildes con una codificación que no es UTF-8, y la API responde 400 `solicitud_invalida`. Escriba la tilde como `\u00e9` dentro del JSON, o use la documentación interactiva en `/docs`.
+
 ### Errores
 
 Todos los errores usan el mismo formato JSON, con un `codigo` estable y un `mensaje` para la persona usuaria:
@@ -103,6 +105,7 @@ Todos los errores usan el mismo formato JSON, con un `codigo` estable y un `mens
 | Estado | `codigo` | Cuándo ocurre |
 |---|---|---|
 | 400 | `entrada_bloqueada` | La descripción contiene instrucciones sospechosas (prompt injection) |
+| 400 | `solicitud_invalida` | El cuerpo de la solicitud no se pudo leer (por ejemplo, texto que no está en UTF-8) |
 | 422 | `entrada_invalida` | Falta la descripción o está vacía (incluye `campos` con el detalle) |
 | 502 | `respuesta_invalida` | El modelo no devolvió una propuesta con el formato esperado |
 | 502 | `modelo_no_disponible` | Falló la consulta al proveedor del modelo |
