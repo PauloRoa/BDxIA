@@ -216,3 +216,7 @@ logs/       Registro de consultas (.jsonl)
 - Solo se diseñan bases nuevas; no se leen ni modifican bases existentes.
 - Si la descripción es ambigua, el modelo puede dejar una tabla sin relación (en una prueba, los clientes de una ferretería quedaron sin vínculo con su sucursal hasta que la descripción lo dijo de forma explícita). Conviene indicar quién pertenece a quién.
 - El diseño modela lo que la descripción dice: por ejemplo, una biblioteca descrita con libros y socios modela títulos, no ejemplares físicos.
+
+## Marcas
+
+PostgreSQL y su logo son marcas registradas de la PostgreSQL Community Association of Canada. Este proyecto no está afiliado ni respaldado por el proyecto PostgreSQL.
