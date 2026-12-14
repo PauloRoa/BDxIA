@@ -1,0 +1,578 @@
+/* estilo.css */
+/* Identidad visual de BDxIA: portada azul PostgreSQL con acento ambar, tarjetas */
+/* redondeadas y botones tipo tecla (borde inferior grueso que se hunde al */
+/* presionar). Solo tipografias del sistema: la politica de seguridad bloquea */
+/* fuentes externas. Las clases er-* son las del diagrama SVG y sql-* las del */
+/* script coloreado, ambas generadas por JavaScript. */
+
+:root {
+  --tinta: #13293f;
+  --azul: #2f5f8a;
+  --azul-claro: #eef4fa;
+  --suave: #4b6178;
+  --papel: #f3f6fa;
+  --borde: #dde7f1;
+  --borde-fuerte: #b9cadc;
+  --ambar: #f5b301;
+  --ambar-sombra: #b98600;
+  --ambar-texto: #3a2a00;
+  --ok: #115c34;
+  --ok-fondo: #d9f2e3;
+  --mal: #7f1d1d;
+  --mal-fondo: #fde2e2;
+  --aviso: #6b4a00;
+  --aviso-fondo: #fff3cc;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, "Liberation Mono", monospace;
+  /* Alto del logo de PostgreSQL en la cartela */
+  --alto-logo: 7.5rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  color: var(--tinta);
+  background: var(--papel);
+  line-height: 1.5;
+}
+
+/* El atributo hidden debe ganar aunque la regla de la seccion defina display */
+[hidden] {
+  display: none !important;
+}
+
+/* Portada: franja azul de borde a borde con la marca y la cartela del logo */
+.portada {
+  padding: 2.75rem 1.25rem 6rem;
+  background: var(--azul);
+}
+
+.portada-interior {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  max-width: 60rem;
+  margin: 0 auto;
+}
+
+.identidad {
+  flex: 1 1 22rem;
+  max-width: 33rem;
+}
+
+.marca {
+  margin: 0 0 0.9rem;
+  color: #ffffff;
+  font-size: clamp(2.8rem, 9vw, 3.75rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.marca span {
+  color: var(--ambar);
+}
+
+h1 {
+  margin: 0 0 0.9rem;
+  color: #e3eef8;
+  font-size: 1.3rem;
+  font-weight: 400;
+}
+
+.aviso {
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+/* Cartela: tarjeta blanca con el logo del motor de validacion */
+.cartela {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.1rem 1.5rem;
+  background: #ffffff;
+  border-radius: 14px;
+}
+
+.cartela img {
+  display: block;
+  height: var(--alto-logo);
+  width: auto;
+}
+
+.cartela p {
+  margin: 0;
+  color: var(--suave);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 0 1.25rem 2.5rem;
+}
+
+/* Formulario: tarjeta que flota sobre la portada */
+form {
+  position: relative;
+  margin-top: -3.5rem;
+  padding: 1.75rem;
+  background: #ffffff;
+  border: 1.5px solid #c9d9ea;
+  border-radius: 12px;
+  box-shadow: 0 14px 40px rgba(19, 41, 63, 0.14);
+}
+
+form label {
+  display: block;
+  margin-bottom: 0.6rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+textarea {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  font: inherit;
+  color: var(--tinta);
+  background: #f8fafc;
+  border: 1.5px solid var(--borde-fuerte);
+  border-radius: 8px;
+  resize: vertical;
+}
+
+.fila-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.ejemplos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--suave);
+  font-size: 0.88rem;
+}
+
+/* Botones tipo tecla: el borde inferior grueso se achica al presionar */
+button {
+  padding: 0.5rem 1.1rem 0.4rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--azul);
+  background: #ffffff;
+  border: 1.5px solid var(--borde-fuerte);
+  border-bottom: 4px solid #9fb6cf;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--azul-claro);
+  border-color: var(--azul);
+}
+
+button:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+button:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Boton principal en ambar */
+button[type="submit"] {
+  padding: 0.8rem 1.6rem 0.65rem;
+  font-size: 1rem;
+  color: var(--ambar-texto);
+  background: var(--ambar);
+  border: 0;
+  border-bottom: 4px solid var(--ambar-sombra);
+}
+
+button[type="submit"]:hover {
+  background: #ffc21f;
+}
+
+button[type="submit"]:active {
+  border-bottom-width: 2px;
+}
+
+/* Los ejemplos son teclas pequenas con tipografia monoespaciada */
+.ejemplos button {
+  padding: 0.3rem 0.85rem 0.2rem;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  border-bottom-width: 3px;
+}
+
+#estado {
+  min-height: 1.5rem;
+  margin: 0.8rem 0 0;
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+
+/* Error */
+#error {
+  margin-top: 1rem;
+  padding: 0.9rem 1.1rem;
+  color: var(--mal);
+  background: var(--mal-fondo);
+  border: 1.5px solid var(--mal);
+  border-radius: 12px;
+}
+
+#error h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1.05rem;
+}
+
+#error p {
+  margin: 0;
+}
+
+/* Resultado: titulo con el sello de validacion al lado */
+.resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 1.75rem 0 1.25rem;
+}
+
+.resumen h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  border-radius: 8px;
+}
+
+/* Punto de color antes del texto, del mismo color que la letra */
+.insignia::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.insignia.valida {
+  color: var(--ok);
+  background: var(--ok-fondo);
+}
+
+.insignia.invalida {
+  color: var(--mal);
+  background: var(--mal-fondo);
+}
+
+.insignia.no_ejecutada {
+  color: var(--aviso);
+  background: var(--aviso-fondo);
+}
+
+/* Laminas: cada bloque del resultado es una tarjeta con borde fino */
+.lamina {
+  margin-bottom: 1.5rem;
+  padding: 1.6rem;
+  background: #ffffff;
+  border: 1.5px solid var(--borde);
+  border-radius: 12px;
+}
+
+.lamina > h3,
+.encabezado-lamina h3 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.encabezado-lamina {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.encabezado-lamina h3 {
+  margin: 0;
+}
+
+/* Diagrama sobre un lienzo de puntos, como una herramienta de diseno */
+#diagrama {
+  padding: 1.5rem 0.75rem;
+  overflow-x: auto;
+  background-color: #f8fbfe;
+  background-image: radial-gradient(#b9cadc 1.2px, transparent 1.2px);
+  background-size: 20px 20px;
+  border-radius: 8px;
+}
+
+#diagrama svg {
+  display: block;
+  margin: 0 auto;
+}
+
+.er-caja {
+  fill: #ffffff;
+  stroke: var(--azul);
+  stroke-width: 1.5;
+}
+
+.er-cabecera {
+  fill: var(--azul);
+}
+
+.er-titulo {
+  fill: #ffffff;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.er-columna {
+  fill: var(--tinta);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.er-tipo {
+  fill: var(--suave);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.er-pk {
+  font-weight: 700;
+}
+
+.er-chip {
+  fill: #fff3cc;
+  stroke: #f0d27a;
+}
+
+.er-chip-texto {
+  fill: #6b4a00;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.er-linea {
+  fill: none;
+  stroke: var(--azul);
+  stroke-width: 2;
+}
+
+.er-marca {
+  fill: var(--azul);
+}
+
+/* Tablas: titulo en azul y encabezado de columnas con banda clara */
+.tarjeta {
+  margin-bottom: 1.4rem;
+}
+
+.tarjeta:last-child {
+  margin-bottom: 0;
+}
+
+.tarjeta h3,
+.tarjeta h4 {
+  margin: 0 0 0.6rem;
+  color: var(--azul);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.tarjeta {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+th {
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+  color: #2c4a68;
+  background: var(--azul-claro);
+  font-weight: 700;
+}
+
+th:first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+th:last-child {
+  border-radius: 0 10px 10px 0;
+}
+
+td {
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #e8eff6;
+}
+
+.referencias {
+  margin: 0.7rem 0 0;
+  padding-left: 1.2rem;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  color: var(--suave);
+}
+
+/* Script: grupo segmentado y panel oscuro con numeros de linea */
+.grupo {
+  display: inline-flex;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1.5px solid #9fb6cf;
+  border-bottom-width: 4px;
+  border-radius: 10px;
+}
+
+.grupo button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0.5rem 1.1rem 0.4rem;
+}
+
+.grupo button + button {
+  border-left: 1.5px solid #c9d9ea;
+}
+
+.grupo button:hover {
+  background: var(--azul-claro);
+}
+
+.grupo button:active {
+  transform: none;
+  background: #dbe7f2;
+}
+
+.codigo {
+  display: flex;
+  padding: 1.1rem 1.25rem;
+  overflow-x: auto;
+  color: #e3eef8;
+  background: #13293f;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.codigo pre {
+  margin: 0;
+  font: inherit;
+}
+
+/* Sin numeros no se muestra la columna */
+#numeros {
+  margin-right: 1rem;
+  padding-right: 1rem;
+  color: #8aa4be;
+  text-align: right;
+  border-right: 1px solid #2b4560;
+  user-select: none;
+}
+
+#numeros:empty {
+  display: none;
+}
+
+.sql-clave {
+  color: #7cc4ff;
+}
+
+.sql-tipo {
+  color: #f5c26b;
+}
+
+.nota {
+  margin: 0.8rem 0 0;
+  color: var(--suave);
+  font-size: 0.85rem;
+}
+
+#fuentes {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-family: var(--mono);
+  font-size: 0.88rem;
+}
+
+/* campo del nombre de la base de datos */
+.campo-nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.campo-nombre label {
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.campo-nombre input {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  color: var(--tinta);
+  background: #fff;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  min-width: 16rem;
+}
+
+.campo-nombre input:focus {
+  outline: 2px solid var(--azul);
+  outline-offset: 1px;
+}

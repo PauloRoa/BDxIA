@@ -1,0 +1,105 @@
+<!-- index.html -->
+<!-- Pagina unica de la interfaz. Se sirve desde la misma API en la ruta raiz. -->
+<!-- No lleva scripts ni estilos en linea: la politica de seguridad solo permite -->
+<!-- archivos del mismo origen. Todo el contenido dinamico lo pinta app.js. -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BDxIA - Asistente de diseño de bases de datos</title>
+  <link rel="stylesheet" href="/static/estilo.css">
+  <!-- defer: los scripts corren cuando el HTML ya esta cargado -->
+  <script src="/static/diagrama.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="portada">
+    <div class="portada-interior">
+      <div class="identidad">
+        <p class="marca">BD<span>x</span>IA</p>
+        <h1>Asistente de diseño de bases de datos</h1>
+        <p class="aviso">
+          Los resultados son un borrador generado por un modelo de lenguaje.
+          Deben ser revisados por una persona antes de usarse.
+        </p>
+      </div>
+
+      <!-- Cartela: el logo identifica el motor que valida el script, no el proyecto. -->
+      <!-- La version coincide con la imagen postgres del compose.yml: si cambia, actualizar -->
+      <aside class="cartela">
+        <img src="/static/postgresql.png" alt="Logo de PostgreSQL">
+        <p>Validación con PostgreSQL 17</p>
+      </aside>
+    </div>
+  </header>
+
+  <main>
+    <form id="formulario">
+      <label for="descripcion">Describa el negocio cuya base de datos desea diseñar</label>
+      <textarea id="descripcion" name="descripcion" rows="4" required></textarea>
+
+      <div class="fila-acciones">
+        <!-- El texto de cada ejemplo vive en data-texto para no duplicarlo en el script -->
+        <div class="ejemplos">
+          <span>Ejemplos</span>
+          <button type="button" data-texto="Una tienda vende productos a clientes que hacen pedidos">Tienda</button>
+          <button type="button" data-texto="Una universidad tiene estudiantes que se inscriben en cursos dictados por profesores">Universidad</button>
+          <button type="button" data-texto="Una biblioteca presta libros a socios">Biblioteca</button>
+        </div>
+        <button type="submit" id="enviar">Generar borrador</button>
+      </div>
+    </form>
+
+    <!-- aria-live: los lectores de pantalla anuncian los cambios de estado -->
+    <p id="estado" role="status" aria-live="polite"></p>
+
+    <section id="error" role="alert" hidden>
+      <h2>No fue posible generar el borrador</h2>
+      <p id="mensaje-error"></p>
+    </section>
+
+    <section id="resultado" hidden>
+      <div class="resumen">
+        <h2>Resultado</h2>
+        <span id="validacion" class="insignia"></span>
+        <span id="detalle"></span>
+      </div>
+
+      <section class="lamina">
+        <div class="encabezado-lamina">
+          <h3>Diagrama de tablas</h3>
+          <button type="button" id="descargar-png">Descargar PNG</button>
+        </div>
+        <div id="diagrama"></div>
+      </section>
+
+      <section class="lamina">
+        <h3>Tablas</h3>
+        <div id="tablas"></div>
+      </section>
+
+      <section class="lamina">
+        <div class="encabezado-lamina">
+          <h3>Script SQL</h3>
+          <div class="grupo">
+            <button type="button" id="copiar">Copiar script</button>
+            <button type="button" id="descargar">Descargar .sql</button>
+          </div>
+        </div>
+        <!-- Los numeros de linea los rellena app.js; sin ellos la columna se oculta -->
+        <div class="codigo">
+          <pre id="numeros" aria-hidden="true"></pre>
+          <pre><code id="script"></code></pre>
+        </div>
+        <div class="campo-nombre"><label for="nombre-bd">Nombre de la base de datos</label><input type="text" id="nombre-bd" maxlength="63" autocomplete="off" spellcheck="false"></div><p class="nota">«Copiar script» entrega solo las tablas. «Descargar .sql» entrega un archivo para pgAdmin: antes de cargarlo, cree una base de datos con el nombre de arriba y ábralo desde su Query Tool.</p>
+      </section>
+
+      <section class="lamina">
+        <h3>Fuentes</h3>
+        <ul id="fuentes"></ul>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
